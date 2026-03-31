@@ -4,60 +4,16 @@ import time
 from selenium import webdriver
 from selenium.common import NoSuchElementException
 from selenium.webdriver.chrome.service import Service as ChromeService
-from selenium.webdriver.common.by import By
 # Импорт webdriver-manager для автоматической установки драйвера Chrome последней версии
 from webdriver_manager.chrome import ChromeDriverManager
-
-
-CONFIG = {
-    'base_url': 'https://www.saucedemo.com/',
-    'window_size': (1920, 1080),
-}
-
-
-LOCATORS = {
-    'login_page': {
-        'username': [(By.ID, 'user-name'), 'Username'],
-        'password': [(By.ID, 'password'), 'Password'],
-        'login_button':[ (By.ID, 'login-button'), 'Login'],
-        'error_text': [(By.XPATH, "//h3[@data-test='error']"), 'Error'],
-        'error_close_button': [(By.XPATH, "//button[@class='error-button']"), 'Error Close Button'],
-    },
-    'products_page': {
-        'title': (By.CLASS_NAME, 'title')
-    }
-}
-
-
-TEST_CASES = [
-    {
-        'name': 'Wrong_data',
-        'login': 'wrong_user',
-        'password': 'wrong_password',
-        'expected_success': False,
-        'expected_error': 'Epic sadface: Username and password do not match any user in this service'
-    },
-    {
-        'name': 'Empty_user',
-        'login': '',
-        'password': 'secret_sauce',
-        'expected_success': False,
-        'expected_error': 'Epic sadface: Username is required'
-    },
-    {
-        'name': 'Empty_Password',
-        'login': 'standard_user',
-        'password': '',
-        'expected_success': False,
-        'expected_error': 'Epic sadface: Password is required'
-    }
-]
+#Импорт констант с данными конфигурационных файлов, локаторов, параметров тестов
+from constants_data import CONFIG, LOCATORS, TEST_CASES
 
 
 def get_options(): # Опции драйвера с отключенными разрешениями и уведомлениями
     options = webdriver.ChromeOptions()
     # Не открывать браузер (режим headless)
-    # options.add_argument("--headless")
+    options.add_argument("--headless")
     return options
 
 
@@ -160,15 +116,19 @@ def main(): # Основная программа
         options=get_options(),
         service=ChromeService(ChromeDriverManager().install())
     )
+    open_browser(driver)  # Открытие сайта
 
     for test_case in TEST_CASES:
-        open_browser(driver)  # Открытие сайта
         #Запуск теста из пула тест-кейсов
         try_to_authorization(test_case, driver)
         # Вывод сообщения в консоль
         print(f"\nТест {test_case.get('name')} пройден!\n")
-        # Задержка перед выполнением следующего теста
-        time.sleep(2)
+
+        if test_case != TEST_CASES[-1]:
+            print("Обновление страницы для следующего теста\n")
+            driver.refresh()
+            # Задержка перед выполнением следующего теста
+            time.sleep(1)
 
     driver.quit() # Закрытие браузера
     print("Сайт закрыт")  # Вывод сообщения в консоль
